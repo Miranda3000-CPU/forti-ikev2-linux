@@ -26,13 +26,19 @@ VPN_EAP_IDENTITY="${VPN_EAP_IDENTITY:-$VPN_USER}"
 VPN_REMOTE_TS="${VPN_REMOTE_TS:-0.0.0.0/0}"
 VPN_IKE_PROPOSALS="${VPN_IKE_PROPOSALS:-aes128-sha256-modp4096,aes256-sha256-modp4096,aes256-sha256-modp2048,aes256-sha256-modp1536,aes256-sha256-modp1024,aes256-sha1-modp2048,aes256-sha1-modp1536,aes256-sha1-modp1024,aes128-sha256-modp2048,aes128-sha256-modp1536,aes128-sha256-modp1024,aes128-sha1-modp2048,aes128-sha1-modp1536,aes128-sha1-modp1024}"
 VPN_ESP_PROPOSALS="${VPN_ESP_PROPOSALS:-aes256-sha256,aes256-sha1,aes128-sha256,aes128-sha1}"
-VPN_DPD_DELAY="${VPN_DPD_DELAY:-30s}"
-VPN_DPD_TIMEOUT="${VPN_DPD_TIMEOUT:-120s}"
+VPN_IKE_LIFETIME="${VPN_IKE_LIFETIME:-86400}"
+VPN_ESP_LIFETIME="${VPN_ESP_LIFETIME:-43200}"
+VPN_ESP_DH_GROUP="${VPN_ESP_DH_GROUP:-modp8192}"
+VPN_DPD_DELAY="${VPN_DPD_DELAY:-5s}"
+VPN_DPD_TIMEOUT="${VPN_DPD_TIMEOUT:-15s}"
+VPN_DPD_RETRY="${VPN_DPD_RETRY:-3}"
 VPN_KEYINGTRIES="${VPN_KEYINGTRIES:-%forever}"
 VPN_FORCE_ENCAPSULATION="${VPN_FORCE_ENCAPSULATION:-yes}"
 VPN_MOBIKE="${VPN_MOBIKE:-no}"
 VPN_UNIQUEIDS="${VPN_UNIQUEIDS:-no}"
+VPN_NAT_KEEPALIVE="${VPN_NAT_KEEPALIVE:-300}"
 VPN_CHARON_LOGLEVEL="${VPN_CHARON_LOGLEVEL:-1}"
+VPN_BLOCK_IPV6="${VPN_BLOCK_IPV6:-yes}"
 
 mkdir -p /etc/ipsec.d /run/strongswan
 
@@ -73,8 +79,10 @@ conn ${VPN_NAME}
     leftid=${VPN_LOCAL_ID}
     leftauth=eap-mschapv2
     eap_identity=${VPN_EAP_IDENTITY}
-    ike=${VPN_IKE_PROPOSALS}
-    esp=${VPN_ESP_PROPOSALS}
+    ike=${VPN_IKE_PROPOSALS}!
+    esp=$(printf '%s' "${VPN_ESP_PROPOSALS}" | sed -E "s/[^,]+/&-${VPN_ESP_DH_GROUP}/g")!
+    ikelifetime=${VPN_IKE_LIFETIME}s
+    lifetime=${VPN_ESP_LIFETIME}s
 EOF
 
 cat >/etc/ipsec.secrets <<EOF
@@ -83,11 +91,26 @@ ${VPN_EAP_IDENTITY} : EAP "$(quote_secret "$VPN_PASSWORD")"
 EOF
 chmod 600 /etc/ipsec.secrets
 
+mkdir -p /etc/strongswan.d/charon
+
+cat >/etc/strongswan.conf <<EOF
+charon {
+    ikesa_keepalive = ${VPN_NAT_KEEPALIVE}
+    install_routes = yes
+    install_virtual_ip = yes
+}
+EOF
+
 # These sysctls can fail on restricted runtimes; Compose also declares them.
 sysctl -w net.ipv4.ip_forward=1 >/dev/null 2>&1 || true
 sysctl -w net.ipv4.conf.all.accept_redirects=0 >/dev/null 2>&1 || true
 sysctl -w net.ipv4.conf.all.send_redirects=0 >/dev/null 2>&1 || true
 sysctl -w net.ipv4.conf.default.accept_redirects=0 >/dev/null 2>&1 || true
 sysctl -w net.ipv4.conf.default.send_redirects=0 >/dev/null 2>&1 || true
+
+if [ "${VPN_BLOCK_IPV6}" = "yes" ]; then
+  sysctl -w net.ipv6.conf.all.disable_ipv6=1 >/dev/null 2>&1 || true
+  sysctl -w net.ipv6.conf.default.disable_ipv6=1 >/dev/null 2>&1 || true
+fi
 
 ipsec start --nofork
