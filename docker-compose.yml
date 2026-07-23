@@ -8,6 +8,8 @@ services:
       - NET_ADMIN
     privileged: false
     restart: unless-stopped
+    networks:
+      - vpn_net
     sysctls:
       net.ipv4.ip_forward: "1"
       net.ipv4.conf.all.accept_redirects: "0"
@@ -29,3 +31,11 @@ services:
   #     vpn:
   #       condition: service_healthy
   #   command: ["sleep", "infinity"]
+
+networks:
+  vpn_net:
+    name: forticlient-vpn-net
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${VPN_DOCKER_SUBNET:-10.250.0.0/24}

@@ -25,10 +25,12 @@ Container com strongSwan para conectar em um gateway FortiGate/FortiClient VPN u
    docker compose up -d --build
    ```
 
+   Se o daemon estiver sem pools automáticos livres, ajuste `VPN_DOCKER_SUBNET` para uma subnet privada livre e suba de novo.
+
 4. Veja os logs:
 
    ```sh
-docker compose logs -f vpn
+   docker compose logs -f vpn
    ```
 
 5. Valide o tunel:
@@ -74,7 +76,9 @@ Opcionais:
 
 Este perfil assume autenticacao IKEv2 com `rightauth=psk` no gateway e `leftauth=eap-mschapv2` para usuario/senha, combinacao comum em VPN IPsec dial-up com FortiGate. Se o seu FortiGate foi configurado para outro metodo de autenticacao ou propostas criptograficas restritas, ajuste as variaveis opcionais.
 
-O container usa IPsec/XFRM do kernel Linux, nao tun/tap. Em alguns hosts pode ser necessario carregar modulos IPsec no host:
+O container usa IPsec/XFRM do kernel Linux, nao tun/tap. Em ambiente de producao, a rede Docker do container fica fixa em `forticlient-vpn-net` e nao depende do pool padrao do daemon.
+
+Em alguns hosts pode ser necessario carregar modulos IPsec no host:
 
 ```sh
 sudo modprobe af_key
