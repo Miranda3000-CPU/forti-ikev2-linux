@@ -84,3 +84,48 @@ Em alguns hosts pode ser necessario carregar modulos IPsec no host:
 sudo modprobe af_key
 sudo modprobe xfrm_user
 ```
+
+## Deploy em Producao (IP externo)
+
+Quando o container roda em um servidor **fora da rede LAN** do FortiGate, o gateway deve ser o **IP publico** — o IP privado `10.55.1.100` nao e roteavel pela internet.
+
+| Ambiente | Servidor | Gateway | Arquivo |
+|----------|----------|---------|---------|
+| LAN local | mesma rede do FortiGate | `10.55.1.100` (privado) | `.env` |
+| Producao | `177.74.2.190` (externo) | `177.74.61.33` (publico) | `.env.production` |
+
+### Passo a passo
+
+1. Crie o arquivo de configuracao de producao:
+
+   ```sh
+   cp .env.production.example .env.production
+   # O arquivo ja vem com VPN_GATEWAY=177.74.61.33 e os demais campos
+   # Edite apenas as credenciais se necessario
+   ```
+
+2. Envie e reinicie automaticamente com o script:
+
+   ```sh
+   ./deploy-production.sh
+   ```
+
+   Ou manualmente:
+
+   ```sh
+   scp .env.production root@177.74.2.190:/home/jeiel/forticlient-vpn/.env
+   ssh root@177.74.2.190 "cd /home/jeiel/forticlient-vpn && docker compose down && docker compose up -d --build"
+   ```
+
+3. Acompanhe os logs no servidor:
+
+   ```sh
+   ssh root@177.74.2.190 "cd /home/jeiel/forticlient-vpn && docker compose logs -f vpn"
+   ```
+
+4. Valide o tunel:
+
+   ```sh
+   ssh root@177.74.2.190 "cd /home/jeiel/forticlient-vpn && docker compose exec vpn ipsec statusall"
+   ```
+
