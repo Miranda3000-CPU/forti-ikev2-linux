@@ -1,6 +1,25 @@
 # FortiClient IKEv2/IPsec em Docker Compose
 
-Container com strongSwan para conectar em um gateway FortiGate/FortiClient VPN usando IKEv2/IPsec com usuario, senha e chave pre-compartilhada.
+Container com strongSwan para conectar em um gateway FortiGate/FortiClient VPN usando IKEv2/IPsec.
+
+## Arquitetura
+
+```
+Container (isolado)
+└── charon  (daemon IKEv2)
+    ├── Interface de controle : VICI → swanctl        (sem stroke, sem starter)
+    └── Interface de kernel   : kernel-netlink/XFRM   (sem af_key, sem PF_KEY)
+```
+
+| Item | Antes (stroke) | Agora (VICI/swanctl) |
+|---|---|---|
+| Módulo host necessário | `af_key` ❌ | Nenhum ✅ |
+| Interface de controle | stroke (legado) | VICI (moderno) |
+| Interface de kernel | PF_KEY (AF_KEY socket) | AF_NETLINK/XFRM |
+| Pacote instalado | `strongswan` (metapacote) | `strongswan-charon` + `strongswan-swanctl` |
+| Restart automático | starter daemon | loop no entrypoint |
+
+> O host precisa apenas dos módulos `xfrm_user` e `xfrm_interface`, que já vêm carregados na maioria das distribuições Linux modernas.
 
 ## Uso
 
@@ -25,23 +44,23 @@ Container com strongSwan para conectar em um gateway FortiGate/FortiClient VPN u
    docker compose up -d --build
    ```
 
-   Se o daemon estiver sem pools automáticos livres, ajuste `VPN_DOCKER_SUBNET` para uma subnet privada livre e suba de novo.
-
 4. Veja os logs:
 
    ```sh
    docker compose logs -f vpn
    ```
 
-5. Valide o tunel:
+5. Valide o túnel (aguarde ~15s após subir):
 
    ```sh
-docker compose exec vpn ipsec statusall
+   docker compose exec vpn swanctl --list-sas
    ```
 
-## Usando a VPN em outro servico
+   Procure por `ESTABLISHED` na saída.
 
-Para que outro container use a mesma pilha de rede da VPN, use:
+## Usando a VPN em outro serviço
+
+Para que outro container use a mesma pilha de rede da VPN:
 
 ```yaml
 services:
@@ -54,78 +73,75 @@ services:
     command: ["sleep", "infinity"]
 ```
 
-## Variaveis
+## Variáveis
 
-Obrigatorias:
+Obrigatórias:
 
 - `VPN_GATEWAY`: IP ou DNS do gateway FortiGate.
-- `VPN_USER`: usuario da VPN.
+- `VPN_USER`: usuário da VPN.
 - `VPN_PASSWORD`: senha da VPN.
-- `VPN_PSK`: chave pre-compartilhada.
+- `VPN_PSK`: chave pré-compartilhada.
 
 Opcionais:
 
-- `VPN_REMOTE_TS`: trafego remoto protegido. Use `0.0.0.0/0` para full tunnel ou sub-redes como `10.0.0.0/8,172.16.0.0/12`.
+- `VPN_REMOTE_TS`: tráfego remoto protegido. Use `0.0.0.0/0` para full tunnel ou sub-redes como `10.0.0.0/8,172.16.0.0/12`.
 - `VPN_IKE_PROPOSALS`: propostas IKEv2.
-- `VPN_ESP_PROPOSALS`: propostas ESP.
-- `VPN_REMOTE_ID`: identidade esperada do gateway. Padrao: `%any`.
-- `VPN_LOCAL_ID`: identidade local. Padrao: valor de `VPN_USER`.
-- `VPN_EAP_IDENTITY`: identidade EAP. Padrao: valor de `VPN_USER`.
+- `VPN_ESP_PROPOSALS`: propostas ESP (DH group adicionado automaticamente via `VPN_ESP_DH_GROUP`).
+- `VPN_ESP_DH_GROUP`: DH group para PFS nas SAs filhas. Padrão: `modp8192`.
+- `VPN_REMOTE_ID`: identidade esperada do gateway. Padrão: `%any`.
+- `VPN_LOCAL_ID`: identidade local. Padrão: valor de `VPN_USER`.
+- `VPN_EAP_IDENTITY`: identidade EAP. Padrão: valor de `VPN_USER`.
+- `VPN_FORCE_ENCAPSULATION`: força NAT-T. Padrão: `yes`.
+- `VPN_MOBIKE`: habilita MOBIKE. Padrão: `no`.
+- `VPN_CHARON_LOGLEVEL`: nível de log do charon (0-4). Padrão: `1`.
+- `VPN_BLOCK_IPV6`: bloqueia IPv6 no container. Padrão: `yes`.
+- `VPN_NAT_KEEPALIVE`: intervalo keepalive NAT em segundos. Padrão: `300`.
+- `VPN_DOCKER_SUBNET`: subnet da rede Docker interna. Padrão: `10.250.0.0/24`.
 
-## Observacoes
-
-Este perfil assume autenticacao IKEv2 com `rightauth=psk` no gateway e `leftauth=eap-mschapv2` para usuario/senha, combinacao comum em VPN IPsec dial-up com FortiGate. Se o seu FortiGate foi configurado para outro metodo de autenticacao ou propostas criptograficas restritas, ajuste as variaveis opcionais.
-
-O container usa IPsec/XFRM do kernel Linux, nao tun/tap. Em ambiente de producao, a rede Docker do container fica fixa em `forticlient-vpn-net` e nao depende do pool padrao do daemon.
-
-Em alguns hosts pode ser necessario carregar modulos IPsec no host:
+## Comandos úteis
 
 ```sh
-sudo modprobe af_key
-sudo modprobe xfrm_user
+# Status do túnel
+docker compose exec vpn swanctl --list-sas
+
+# Detalhes completos (IKE SAs + children)
+docker compose exec vpn swanctl --list-sas --raw
+
+# Conexões carregadas
+docker compose exec vpn swanctl --list-conns
+
+# Re-iniciar a conexão manualmente
+docker compose exec vpn swanctl --initiate --child forticlient
+
+# Healthcheck manual
+docker compose exec vpn /healthcheck.sh && echo "SAUDAVEL" || echo "FALHOU"
 ```
 
-## Deploy em Producao (IP externo)
-
-Quando o container roda em um servidor **fora da rede LAN** do FortiGate, o gateway deve ser o **IP publico** — o IP privado `10.55.1.100` nao e roteavel pela internet.
+## Deploy em Produção (IP externo)
 
 | Ambiente | Servidor | Gateway | Arquivo |
-|----------|----------|---------|---------|
+|----------|----------|---------|---------| 
 | LAN local | mesma rede do FortiGate | `10.55.1.100` (privado) | `.env` |
-| Producao | `177.74.2.190` (externo) | `177.74.61.33` (publico) | `.env.production` |
+| Produção | `177.74.2.190` (externo) | `177.74.61.33` (público) | `.env.production` |
 
-### Passo a passo
+```sh
+# Deploy automático
+./deploy-production.sh
 
-1. Crie o arquivo de configuracao de producao:
+# Ou manualmente
+scp .env.production root@177.74.2.190:/home/jeiel/forticlient-vpn/.env
+ssh root@177.74.2.190 "cd /home/jeiel/forticlient-vpn && docker compose down && docker compose up -d --build"
 
-   ```sh
-   cp .env.production.example .env.production
-   # O arquivo ja vem com VPN_GATEWAY=177.74.61.33 e os demais campos
-   # Edite apenas as credenciais se necessario
-   ```
+# Acompanhar logs no servidor
+ssh root@177.74.2.190 "cd /home/jeiel/forticlient-vpn && docker compose logs -f vpn"
 
-2. Envie e reinicie automaticamente com o script:
+# Validar túnel no servidor
+ssh root@177.74.2.190 "cd /home/jeiel/forticlient-vpn && docker compose exec vpn swanctl --list-sas"
+```
 
-   ```sh
-   ./deploy-production.sh
-   ```
+## Observações
 
-   Ou manualmente:
-
-   ```sh
-   scp .env.production root@177.74.2.190:/home/jeiel/forticlient-vpn/.env
-   ssh root@177.74.2.190 "cd /home/jeiel/forticlient-vpn && docker compose down && docker compose up -d --build"
-   ```
-
-3. Acompanhe os logs no servidor:
-
-   ```sh
-   ssh root@177.74.2.190 "cd /home/jeiel/forticlient-vpn && docker compose logs -f vpn"
-   ```
-
-4. Valide o tunel:
-
-   ```sh
-   ssh root@177.74.2.190 "cd /home/jeiel/forticlient-vpn && docker compose exec vpn ipsec statusall"
-   ```
-
+- O container usa `CAP_NET_ADMIN` apenas (sem `CAP_SYS_MODULE`, sem `privileged`).
+- O tráfego IPsec é processado pelo subsistema XFRM do kernel Linux via AF_NETLINK — sem TUN/TAP.
+- O loop de reinicialização do charon roda **dentro do container**, sem dependência do starter daemon.
+- Em caso de queda da VPN, o DPD (`dpd_action = restart`) reinicia automaticamente o túnel.

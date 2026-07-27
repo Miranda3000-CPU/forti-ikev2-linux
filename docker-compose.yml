@@ -4,12 +4,17 @@ services:
     container_name: forticlient-vpn
     env_file:
       - .env
+    # Princípio de menor privilégio: drop ALL e adiciona apenas o necessário
+    cap_drop:
+      - ALL
     cap_add:
-      - NET_ADMIN
+      - NET_ADMIN        # XFRM/IPsec, rotas, instalação de IP virtual
+      - NET_BIND_SERVICE # socket-default: bind UDP 500/4500 (IKE) — portas < 1024
     privileged: false
     restart: unless-stopped
     networks:
       - vpn_net
+    # Sysctls no namespace de rede do container (não afeta o host)
     sysctls:
       net.ipv4.ip_forward: "1"
       net.ipv4.conf.all.accept_redirects: "0"
@@ -21,9 +26,9 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 20s
+      start_period: 30s
 
-  # Exemplo: este servico compartilha a rede do container VPN.
+  # Para usar a VPN em outro serviço, compartilhe a pilha de rede:
   # app:
   #   image: curlimages/curl:latest
   #   network_mode: "service:vpn"
