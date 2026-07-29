@@ -42,6 +42,7 @@ VPN_REMOTE_ID="${VPN_REMOTE_ID:-%any}"
 VPN_LOCAL_ID="${VPN_LOCAL_ID:-$VPN_USER}"
 VPN_EAP_IDENTITY="${VPN_EAP_IDENTITY:-$VPN_USER}"
 VPN_REMOTE_TS="${VPN_REMOTE_TS:-0.0.0.0/0}"
+VPN_VIRTUAL_IP="${VPN_VIRTUAL_IP:-10.64.4.10}"
 VPN_IKE_PROPOSALS="${VPN_IKE_PROPOSALS:-aes256-sha256-modp4096,aes256-sha256-modp8192,aes128-sha256-modp4096,aes256-sha256-modp2048,aes256-sha1-modp2048,aes128-sha256-modp2048}"
 VPN_ESP_PROPOSALS="${VPN_ESP_PROPOSALS:-aes256-sha256,aes256-sha1,aes128-sha256}"
 VPN_ESP_DH_GROUP="${VPN_ESP_DH_GROUP:-modp8192}"
@@ -155,8 +156,8 @@ connections {
         keyingtries  = 0
         rekey_time   = ${VPN_IKE_LIFETIME}s
 
-        # IP virtual solicitado ao gateway via IKEv2 CFG payload
-        vips = 0.0.0.0
+        # IP virtual solicitado ao gateway FortiGate via IKEv2 CFG payload
+        vips = ${VPN_VIRTUAL_IP}
 
         local {
             auth     = eap-mschapv2
@@ -199,6 +200,7 @@ chmod 600 /etc/swanctl/conf.d/vpn.conf
 log "Configuração gerada:"
 log "  Gateway   : ${VPN_GATEWAY}"
 log "  Usuário   : ${VPN_USER}"
+log "  IP Virtual: ${VPN_VIRTUAL_IP}"
 log "  Tunel TS  : ${VPN_REMOTE_TS}"
 log "  Encap     : ${VPN_FORCE_ENCAPSULATION} | MOBIKE: ${VPN_MOBIKE}"
 
