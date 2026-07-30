@@ -42,11 +42,11 @@ VPN_REMOTE_ID="${VPN_REMOTE_ID:-%any}"
 VPN_LOCAL_ID="${VPN_LOCAL_ID:-$VPN_USER}"
 VPN_EAP_IDENTITY="${VPN_EAP_IDENTITY:-$VPN_USER}"
 VPN_REMOTE_TS="${VPN_REMOTE_TS:-0.0.0.0/0}"
-VPN_VIRTUAL_IP="${VPN_VIRTUAL_IP:-0.0.0.0}"
+VPN_VIRTUAL_IP="${VPN_VIRTUAL_IP:-10.64.4.10/32}"
 
-# Normaliza VPN_VIRTUAL_IP para o formato esperado pelo swanctl (vips requer IP puro, ex: 0.0.0.0 ou 10.64.4.10)
+# Normaliza VPN_VIRTUAL_IP para o formato esperado pelo swanctl (vips requer IP puro, ex: 10.64.4.10)
 VPN_VIRTUAL_IP=$(printf '%s' "$VPN_VIRTUAL_IP" | sed 's#/[0-9]*$##')
-VPN_VIRTUAL_IP="${VPN_VIRTUAL_IP:-0.0.0.0}"
+VPN_VIRTUAL_IP="${VPN_VIRTUAL_IP:-10.64.4.10}"
 
 VPN_IKE_PROPOSALS="${VPN_IKE_PROPOSALS:-aes256-sha256-modp4096,aes256-sha256-modp8192,aes128-sha256-modp4096,aes256-sha256-modp2048,aes256-sha1-modp2048,aes128-sha256-modp2048}"
 VPN_ESP_PROPOSALS="${VPN_ESP_PROPOSALS:-aes256-sha256,aes256-sha1,aes128-sha256}"

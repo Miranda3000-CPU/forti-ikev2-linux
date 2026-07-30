@@ -12,15 +12,15 @@ set -euo pipefail
 PROD_HOST="${PROD_HOST:-root@177.74.2.190}"
 PROD_DIR="${PROD_DIR:-/home/jeiel/forticlient-vpn}"
 
-# Verifica se o arquivo de producao existe
-if [ ! -f ".env.production" ]; then
-  echo "ERRO: Arquivo .env.production nao encontrado." >&2
-  echo "      Crie-o a partir do template: cp .env.production.example .env.production" >&2
+# Verifica se o arquivo .env existe
+if [ ! -f ".env" ]; then
+  echo "ERRO: Arquivo .env nao encontrado." >&2
+  echo "      Crie-o a partir do template: cp .env.example .env" >&2
   exit 1
 fi
 
-echo "==> [1/4] Enviando .env.production para $PROD_HOST:$PROD_DIR/.env ..."
-scp .env.production "$PROD_HOST:$PROD_DIR/.env"
+echo "==> [1/4] Enviando .env para $PROD_HOST:$PROD_DIR/.env ..."
+scp .env "$PROD_HOST:$PROD_DIR/.env"
 
 echo "==> [2/4] Parando container VPN em producao ..."
 ssh "$PROD_HOST" "cd $PROD_DIR && docker compose down"

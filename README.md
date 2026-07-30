@@ -96,14 +96,10 @@ Este container é indicado para:
 
 ### 1. Configuração do Ambiente
 
-Crie o arquivo `.env` a partir do modelo apropriado:
+Crie o arquivo `.env` a partir do modelo único `.env.example`:
 
 ```sh
-# Para ambiente de testes / LAN local:
 cp .env.example .env
-
-# Ou para ambiente de producao:
-cp .env.production.example .env
 ```
 
 Edite o arquivo `.env` com as credenciais da VPN:

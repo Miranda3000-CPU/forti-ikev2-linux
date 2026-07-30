@@ -62,10 +62,7 @@ O sistema opera sem dependência do daemon starter legado ou sockets `af_key` no
 
 ```
 fortclient-vpn/
-├── .env                    # Configurações de ambiente local / LAN
-├── .env.example           # Template de configuração local
-├── .env.production        # Configurações de produção (servidor externo)
-├── .env.production.example# Template de configuração de produção
+├── .env.example           # Template único de configuração de ambiente
 ├── .gitignore             # Ignora .env e credenciais
 ├── .dockerignore          # Exclui arquivos desnecessários do build
 ├── docker-compose.yml     # Orquestração do container VPN
