@@ -45,8 +45,18 @@ VPN_REMOTE_TS="${VPN_REMOTE_TS:-0.0.0.0/0}"
 VPN_VIRTUAL_IP="${VPN_VIRTUAL_IP:-10.64.4.10/32}"
 
 # Normaliza VPN_VIRTUAL_IP para o formato esperado pelo swanctl (vips requer IP puro, ex: 10.64.4.10)
-VPN_VIRTUAL_IP=$(printf '%s' "$VPN_VIRTUAL_IP" | sed 's#/[0-9]*$##')
+VPN_VIP_RAW="${VPN_VIRTUAL_IP:-10.64.4.10}"
+VPN_VIRTUAL_IP=$(printf '%s' "$VPN_VIP_RAW" | sed 's#/[0-9]*$##')
 VPN_VIRTUAL_IP="${VPN_VIRTUAL_IP:-10.64.4.10}"
+
+# Define local_ts (Proxy ID): se não for dinâmico (0.0.0.0), fixa explicitamente o Proxy ID em IP/32
+if [ -z "${VPN_LOCAL_TS:-}" ]; then
+    if [ "$VPN_VIRTUAL_IP" = "0.0.0.0" ]; then
+        VPN_LOCAL_TS="dynamic"
+    else
+        VPN_LOCAL_TS="${VPN_VIRTUAL_IP}/32"
+    fi
+fi
 
 VPN_IKE_PROPOSALS="${VPN_IKE_PROPOSALS:-aes256-sha256-modp4096,aes256-sha256-modp8192,aes128-sha256-modp4096,aes256-sha256-modp2048,aes256-sha1-modp2048,aes128-sha256-modp2048}"
 VPN_ESP_PROPOSALS="${VPN_ESP_PROPOSALS:-aes256-sha256,aes256-sha1,aes128-sha256}"
@@ -182,7 +192,7 @@ connections {
         children {
             ${VPN_NAME} {
                 remote_ts    = ${VPN_REMOTE_TS}
-                local_ts     = dynamic
+                local_ts     = ${VPN_LOCAL_TS}
                 esp_proposals = ${VPN_ESP_PROPOSALS_FULL}
                 dpd_action   = restart
                 start_action = start

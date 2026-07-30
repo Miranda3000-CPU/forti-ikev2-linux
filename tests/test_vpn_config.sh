@@ -30,6 +30,15 @@ normalize_vip() {
     printf '%s' "$VPN_VIRTUAL_IP"
 }
 
+calc_local_ts() {
+    vip_clean=$(normalize_vip "$1")
+    if [ "$vip_clean" = "0.0.0.0" ]; then
+        printf 'dynamic'
+    else
+        printf '%s/32' "$vip_clean"
+    fi
+}
+
 # --- Teste 1: Preservação de VIP sem máscara (10.64.4.10 -> 10.64.4.10) ---
 RES1=$(normalize_vip "10.64.4.10")
 assert_equals "10.64.4.10" "$RES1" "Preservação de IP simples (10.64.4.10 -> 10.64.4.10)"
@@ -38,11 +47,17 @@ assert_equals "10.64.4.10" "$RES1" "Preservação de IP simples (10.64.4.10 -> 1
 RES2=$(normalize_vip "10.64.4.10/32")
 assert_equals "10.64.4.10" "$RES2" "Sanitização de IP com /32 (10.64.4.10/32 -> 10.64.4.10)"
 
-# --- Teste 3: Suporte a IP dinâmico 0.0.0.0 ---
+# --- Teste 3: Cálculo de local_ts / Proxy ID estático (10.64.4.10/32) ---
+RESTS=$(calc_local_ts "10.64.4.10/32")
+assert_equals "10.64.4.10/32" "$RESTS" "Cálculo de Proxy ID fixo (10.64.4.10/32)"
+
+# --- Teste 4: Suporte a IP dinâmico 0.0.0.0 (local_ts = dynamic) ---
 RES3=$(normalize_vip "0.0.0.0")
 assert_equals "0.0.0.0" "$RES3" "Suporte a IP dinâmico 0.0.0.0"
+RESTS_DYN=$(calc_local_ts "0.0.0.0")
+assert_equals "dynamic" "$RESTS_DYN" "Proxy ID dinâmico para 0.0.0.0"
 
-# --- Teste 4: Fallback quando vazio ---
+# --- Teste 5: Fallback quando vazio ---
 RES4=$(normalize_vip "")
 assert_equals "10.64.4.10" "$RES4" "Fallback de IP vazio para 10.64.4.10"
 
