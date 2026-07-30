@@ -24,9 +24,9 @@ assert_equals() {
 
 normalize_vip() {
     ip="$1"
-    VPN_VIRTUAL_IP="${ip:-10.64.4.10}"
+    VPN_VIRTUAL_IP="${ip:-0.0.0.0}"
     VPN_VIRTUAL_IP=$(printf '%s' "$VPN_VIRTUAL_IP" | sed 's#/[0-9]*$##')
-    VPN_VIRTUAL_IP="${VPN_VIRTUAL_IP:-10.64.4.10}"
+    VPN_VIRTUAL_IP="${VPN_VIRTUAL_IP:-0.0.0.0}"
     printf '%s' "$VPN_VIRTUAL_IP"
 }
 
@@ -44,7 +44,7 @@ assert_equals "0.0.0.0" "$RES3" "Suporte a IP dinâmico 0.0.0.0"
 
 # --- Teste 4: Fallback quando vazio ---
 RES4=$(normalize_vip "")
-assert_equals "10.64.4.10" "$RES4" "Fallback de IP vazio para 10.64.4.10"
+assert_equals "0.0.0.0" "$RES4" "Fallback de IP vazio para 0.0.0.0"
 
 # --- Teste 5: Validação da estrutura de arquivos de configuração do strongSwan ---
 TMPDIR=$(mktemp -d)
