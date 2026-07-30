@@ -33,9 +33,9 @@ sleep 30
 
 echo ""
 echo "==> Status da VPN em producao:"
-ssh "$PROD_HOST" "cd $PROD_DIR && docker compose exec vpn ipsec statusall" || {
+ssh "$PROD_HOST" "cd $PROD_DIR && docker compose exec vpn swanctl --list-sas" || {
   echo ""
-  echo "ATENCAO: ipsec statusall falhou. Verifique os logs:"
+  echo "ATENCAO: swanctl --list-sas falhou. Verifique os logs:"
   echo "  ssh $PROD_HOST 'cd $PROD_DIR && docker compose logs vpn'"
 }
 

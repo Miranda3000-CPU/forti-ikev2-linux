@@ -1,6 +1,6 @@
 # FortiClient IKEv2/IPsec em Docker Compose
 
-Container Docker com **strongSwan** para estabelecer túneis VPN IKEv2/IPsec com gateways FortiGate/FortiClient, com solicitação de **IP Virtual Fixo no túnel IPsec (`VPN_VIRTUAL_IP=10.64.4.10`)**, arquitetura moderna baseada em **VICI/swanctl** e suporte a múltiplos ambientes (LAN e Produção Externa).
+Container Docker com **strongSwan** para estabelecer túneis VPN IKEv2/IPsec com gateways FortiGate/FortiClient, com solicitação de **IP Virtual Fixo no túnel IPsec (`VPN_VIRTUAL_IP=10.64.4.10/32`)**, arquitetura moderna baseada em **VICI/swanctl** e suporte a múltiplos ambientes (LAN e Produção Externa).
 
 ---
 
@@ -26,8 +26,10 @@ A evolução do projeto ao longo dos commits reflete a otimização contínua de
    - **Eliminação de dependências do módulo de kernel `af_key` (PF_KEY)**: O processamento de pacotes IPsec utiliza exclusivamente o subsistema `kernel-netlink/XFRM` do kernel Linux.
    - Remoção de comandos `ip rule add` conflitantes em namespaces Docker isolados.
 
-6. **Solicitação de IP Virtual Fixo no Túnel IPsec (`10.64.4.10`)**:
-   - Configuração do parâmetro `vips = ${VPN_VIRTUAL_IP}` (padrão `10.64.4.10`) no arquivo de configuração do swanctl (`vpn.conf`). Durante a fase IKE_AUTH, o cliente envia ao FortiGate via IKEv2 Configuration Payload (CP) o IP específico com o qual deseja se conectar na VPN.
+6. **Solicitação de IP Virtual Fixo no Túnel IPsec (`10.64.4.10/32`) e Testes Automatizados**:
+   - Configuração do parâmetro `vips = ${VPN_VIRTUAL_IP}` (padrão `10.64.4.10/32`) no arquivo de configuração do swanctl (`vpn.conf`). Durante a fase IKE_AUTH, o cliente envia ao FortiGate via IKEv2 Configuration Payload (CP) o IP de host específico com o qual deseja se conectar na VPN.
+   - Normalização automática de IPs simples (`10.64.4.10` -> `10.64.4.10/32`) no `entrypoint.sh` e desabilitação preventiva de plugins conflitantes (`ha`, `forecast`, `kernel-libipsec`, `bypass-lan`).
+   - Adição de suíte de testes automatizados (`tests/test_vpn_config.sh`) para prevenção de regressões.
 
 ---
 

@@ -43,6 +43,11 @@ VPN_LOCAL_ID="${VPN_LOCAL_ID:-$VPN_USER}"
 VPN_EAP_IDENTITY="${VPN_EAP_IDENTITY:-$VPN_USER}"
 VPN_REMOTE_TS="${VPN_REMOTE_TS:-0.0.0.0/0}"
 VPN_VIRTUAL_IP="${VPN_VIRTUAL_IP:-10.64.4.10}"
+
+# Normaliza VPN_VIRTUAL_IP para o formato esperado pelo swanctl (vips requer IP puro, ex: 10.64.4.10 ou 0.0.0.0)
+VPN_VIRTUAL_IP=$(printf '%s' "$VPN_VIRTUAL_IP" | sed 's#/[0-9]*$##')
+VPN_VIRTUAL_IP="${VPN_VIRTUAL_IP:-10.64.4.10}"
+
 VPN_IKE_PROPOSALS="${VPN_IKE_PROPOSALS:-aes256-sha256-modp4096,aes256-sha256-modp8192,aes128-sha256-modp4096,aes256-sha256-modp2048,aes256-sha1-modp2048,aes128-sha256-modp2048}"
 VPN_ESP_PROPOSALS="${VPN_ESP_PROPOSALS:-aes256-sha256,aes256-sha1,aes128-sha256}"
 VPN_ESP_DH_GROUP="${VPN_ESP_DH_GROUP:-modp8192}"
@@ -61,7 +66,7 @@ VPN_ESP_PROPOSALS_FULL=$(printf '%s' "$VPN_ESP_PROPOSALS" \
     | sed -E "s/[^,]+/&-${VPN_ESP_DH_GROUP}/g")
 
 # ---------------------------------------------------------------------------
-# Desabilitar plugins que exigem módulos do host (af_key, stroke, hw keys)
+# Desabilitar plugins que exigem módulos do host (af_key, stroke, hw keys, etc)
 # ---------------------------------------------------------------------------
 
 log "Configurando plugins do charon..."
@@ -70,6 +75,10 @@ log "Configurando plugins do charon..."
 # kernel-netlink usa AF_NETLINK/XFRM → módulo 'xfrm_user' (já presente) → MANTER
 for plugin_conf in \
     /etc/strongswan.d/charon/kernel-pfkey.conf \
+    /etc/strongswan.d/charon/kernel-libipsec.conf \
+    /etc/strongswan.d/charon/bypass-lan.conf \
+    /etc/strongswan.d/charon/ha.conf \
+    /etc/strongswan.d/charon/forecast.conf \
     /etc/strongswan.d/charon/stroke.conf \
     /etc/strongswan.d/charon/pkcs11.conf \
     /etc/strongswan.d/charon/tpm.conf; do

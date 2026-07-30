@@ -4,7 +4,7 @@
 
 O **FortiClient VPN** é um container Docker baseado em Debian 12 slim e strongSwan (charon + swanctl/VICI) para estabelecer conexões VPN IKEv2/IPsec com gateways FortiGate/FortiClient.
 
-O sistema opera sem dependência do daemon starter legado ou sockets `af_key` no kernel host, utilizando exclusivamente o subsistema **`kernel-netlink/XFRM`** e permitindo a solicitação de um **IP Virtual estático no túnel IPsec (`VPN_VIRTUAL_IP=10.64.4.10`)** via IKEv2 Configuration Payload (Mode Config).
+O sistema opera sem dependência do daemon starter legado ou sockets `af_key` no kernel host, utilizando exclusivamente o subsistema **`kernel-netlink/XFRM`** e permitindo a solicitação de um **IP Virtual estático no túnel IPsec (`VPN_VIRTUAL_IP=10.64.4.10/32`)** via IKEv2 Configuration Payload (Mode Config).
 
 ---
 
@@ -36,7 +36,7 @@ O sistema opera sem dependência do daemon starter legado ou sockets `af_key` no
 │  └────────────────────────────────────────────────────────────────────┘  │
 └────────────────────────────────────┬─────────────────────────────────────┘
                                      │ (IPsec IKEv2 / ESP)
-                                     │ Solicitação de Virtual IP: 10.64.4.10
+                                     │ Solicitação de Virtual IP: 10.64.4.10/32
                                      ▼
                     ┌─────────────────────────────────┐
                     │      FortiGate VPN Gateway      │
@@ -51,7 +51,7 @@ O sistema opera sem dependência do daemon starter legado ou sockets `af_key` no
 - **Sistema Operacional**: Debian 12 (`slim`)
 - **VPN Daemon**: `strongswan-charon` (IKEv2 nativo via VICI)
 - **Ferramenta de Gerenciamento**: `strongswan-swanctl`
-- **IP Virtual (VIP)**: IKEv2 Configuration Payload (`vips = ${VPN_VIRTUAL_IP:-10.64.4.10}`)
+- **IP Virtual (VIP)**: IKEv2 Configuration Payload (`vips = ${VPN_VIRTUAL_IP:-10.64.4.10/32}`)
 - **Autenticação**: PSK (Fase 1) + EAP-MSCHAPv2 (Fase 2)
 - **Orquestração**: Docker Compose (Network Bridge)
 - **Kernel Linux**: XFRM via `AF_NETLINK` (Sem necessidade de `/dev/net/tun` ou `af_key`)
@@ -74,6 +74,8 @@ fortclient-vpn/
 ├── deploy-production.sh   # Script automatizado de deploy em produção via SSH
 ├── docs/
 │   └── SYSTEM.md          # Documentação técnica do sistema
+├── tests/
+│   └── test_vpn_config.sh # Suíte de testes automatizados e validação do VIP
 └── docker/
     ├── entrypoint.sh      # Script de inicialização e gerenciamento do charon/swanctl
     └── healthcheck.sh     # Verificação do status do túnel via swanctl
@@ -96,8 +98,8 @@ fortclient-vpn/
 
 ### 3. docker/entrypoint.sh
 1. Valida variáveis de ambiente obrigatórias (`VPN_GATEWAY`, `VPN_USER`, `VPN_PASSWORD`, `VPN_PSK`).
-2. Define a variável `VPN_VIRTUAL_IP="${VPN_VIRTUAL_IP:-10.64.4.10}"`.
-3. Configura desabilitação de plugins incompatíveis (ex: `kernel-pfkey`, `kernel-libipsec`, `bypass-lan`, `stroke`).
+2. Define e normaliza a variável `VPN_VIRTUAL_IP="${VPN_VIRTUAL_IP:-10.64.4.10/32}"` (garantindo notação CIDR `/32` para IPs de host).
+3. Configura desabilitação preventiva de plugins incompatíveis (`kernel-pfkey`, `kernel-libipsec`, `bypass-lan`, `ha`, `forecast`, `stroke`, `pkcs11`, `tpm`).
 4. Gera o arquivo `/etc/strongswan.conf` habilitando `kernel-netlink` com `route_table = 0` e socket VICI (`/var/run/charon.vici`).
 5. Gera o arquivo `/etc/swanctl/conf.d/vpn.conf` especificando `vips = ${VPN_VIRTUAL_IP}` na conexão `forticlient`.
 6. Inicia o daemon `charon` em segundo plano e monitora a existência do socket VICI.
