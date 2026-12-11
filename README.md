@@ -1,3 +1,5 @@
+![FortiClient VPN Manager — IKEv2/IPsec em containers](docs/imagens/github-social-preview.jpg)
+
 # FortiClient VPN Manager em containers
 
 Painel local para conectar uma VPN FortiGate **IKEv2/IPsec** com autenticação EAP + PSK. O container faz a autenticação no FortiGate. O modo **Computador inteiro** encaminha o tráfego IPv4 dos aplicativos e o DNS do sistema por uma interface WireGuard local. O modo **Navegador VPN** oferece um proxy para um perfil separado do navegador.
