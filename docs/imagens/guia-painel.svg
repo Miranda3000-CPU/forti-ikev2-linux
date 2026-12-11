@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 294" role="img" aria-labelledby="title desc">
+  <title id="title">Do painel ao dashboard corporativo</title>
+  <desc id="desc">Ilustração dos três passos: conectar o FortiGate no painel, ativar o perfil fortivpn no computador e abrir o endereço original. O botão Tutorial destaca cada controle no painel.</desc>
+  <rect width="960" height="294" rx="16" fill="#f0f4f7"/>
+  <g font-family="system-ui, sans-serif" fill="#173449">
+    <text x="28" y="42" font-weight="700" font-size="24">Do painel ao dashboard</text>
+    <text x="28" y="68" font-size="15">Guia ilustrado do modo Computador inteiro</text>
+    <g fill="#fff" stroke="#bdcdd4">
+      <rect x="28" y="91" width="284" height="127" rx="10"/>
+      <rect x="338" y="91" width="284" height="127" rx="10"/>
+      <rect x="648" y="91" width="284" height="127" rx="10"/>
+    </g>
+    <g fill="#116450" font-size="13" font-weight="700">
+      <text x="45" y="120">1 · PAINEL LOCAL</text><text x="355" y="120">2 · COMPUTADOR</text><text x="665" y="120">3 · NAVEGADOR</text>
+    </g>
+    <g font-size="21" font-weight="700">
+      <text x="45" y="154">Conectar FortiGate</text><text x="355" y="154">Ativar fortivpn</text><text x="665" y="154">Abrir o serviço</text>
+    </g>
+    <g font-size="15">
+      <text x="45" y="181">Abra o painel em localhost:8080</text><text x="45" y="202">e conecte o container à VPN.</text>
+      <text x="355" y="181">Importe o perfil uma vez. Depois,</text><text x="355" y="202">ligue-o no cliente WireGuard.</text>
+      <text x="665" y="181">Digite o endereço original do</text><text x="665" y="202">dashboard, incluindo a porta.</text>
+    </g>
+    <g fill="none" stroke="#718693" stroke-width="2"><path d="M316 154h16m-6-5 6 5-6 5M626 154h16m-6-5 6 5-6 5"/></g>
+    <rect x="28" y="239" width="904" height="38" rx="7" fill="#173449"/>
+    <text x="43" y="264" fill="#fff" font-size="15">No painel, clique em <tspan font-weight="700">Tutorial</tspan> para acompanhar os passos com destaque sobre cada controle.</text>
+  </g>
+</svg>
