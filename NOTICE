@@ -1,66 +1,30 @@
 # Avisos de licença e componentes de terceiros
 
-## Licença deste projeto
+Copyright (C) 2026 Jeiel Miranda (DTIC).
 
-O código do **FortiClient VPN Manager (DTIC)** é distribuído sob a
-**GNU General Public License v3.0 ou superior** — ver [`LICENSE`](LICENSE).
+FortiClient VPN Manager é software livre sob GNU GPL v3.0 ou superior.
+Veja LICENSE. A lógica de configuração e os perfis criptográficos da antiga
+interface desktop foram incorporados ao runtime em containers.
 
-Copyright (C) 2026 Jeiel Miranda.
+Este projeto independente não contém código do FortiClient e não é endossado
+pela Fortinet. Fortinet, FortiGate e FortiClient são marcas de seus titulares.
 
-Este é um cliente **alternativo** mantido por Jeiel Miranda (DTIC). Ele **não**
-contém código do FortiClient e **não** é endossado pela Fortinet, Inc.
+O runtime utiliza programas separados distribuídos pelos seus projetos:
 
-## strongSwan (motor VPN no Windows)
+- strongSwan: https://www.strongswan.org/ — GPLv2.
+- WireGuard: https://www.wireguard.com/ — wireguard-tools (GPLv2) e
+  wireguard-go (MIT). Os avisos completos acompanham os pacotes em
+  /usr/share/doc/wireguard-tools/copyright e /usr/share/doc/wireguard-go/copyright.
+- 3proxy: https://3proxy.org/ — licença e copyright completos em
+  /usr/share/doc/3proxy/copyright na imagem do gateway.
+- dnsmasq: https://thekelleys.org.uk/dnsmasq/doc.html — GPLv2 ou GPLv3.
+- FastAPI, Pydantic e HTTPX: MIT; Uvicorn: BSD-3-Clause.
 
-O pacote Windows **não inclui o FortiClient**. Ele distribui, como programa
-separado, o motor **strongSwan** compilado para Windows
-(`vendor/windows/charon-svc.exe`, `vendor/windows/swanctl.exe`), que implementa
-IKEv2 com autenticação por PSK e EAP-MSCHAPv2.
+O container instala strongSwan e dnsmasq dos repositórios Debian. As informações
+de copyright dos pacotes estão em /usr/share/doc no runtime. Os fontes
+correspondentes estão nos repositórios Debian/upstream para as versões
+instaladas. O código-fonte deste aplicativo acompanha o repositório.
 
-- Projeto: <https://www.strongswan.org/>
-- Código-fonte: <https://github.com/strongswan/strongswan>
-- Licença: **GNU General Public License v2.0 (GPLv2)** — *independente* da
-  GPLv3 deste projeto. Os binários são um programa separado, executado como
-  processo independente; não há código do strongSwan incorporado neste código.
-
-### Correspondência de fonte (GPLv2 §2 e §3)
-
-O `vendor/windows` **não é versionado neste repositório**: os binários são
-compilados do fonte upstream sem **nenhuma modificação**, apenas com as opções
-de `./configure` registradas em `build/build_strongswan_windows.sh` e
-`build/build_strongswan_windows_msys2.sh`. Portanto o fonte correspondente é:
-
-| Item                    | Valor                                                       |
-| ----------------------- | ----------------------------------------------------------- |
-| Versão                  | `6.1.0` (ver `STRONGSWAN_VERSION` nos scripts de build)       |
-| Tarball                 | `strongswan-6.1.0.tar.bz2`                                   |
-| SHA-256                 | `fe6c97481298767213cfc2e9a1da29fdd8018d481ff4cb9cf0283099654f20d4` |
-| URL                     | <https://download.strongswan.org/strongswan-6.1.0.tar.bz2>  |
-| Modificações            | nenhuma (apenas flags de `./configure`)                     |
-| Scripts de build        | `build/build_strongswan_windows{,_msys2}.sh`                 |
-
-Para satisfazer a GPLv2, **cada release do instalador Windows publica o tarball
-do strongSwan como artefato junto do `.exe`**, além de
-[`SOURCE-OFFER.txt`](SOURCE-OFFER.txt), que constitui a oferta escrita de
-fornecimento do fonte exigida pelo §3(b) da GPLv2 (válida por três anos).
-
-O OpenSSL é distribuído sob a licença Apache 2.0
-(<https://www.openssl.org/source/license.html>).
-
-No **Linux**, o strongSwan é instalado como dependência do sistema
-(`strongswan`, `strongswan-swanctl`) e a GPLv2 já é satisfeita pela distribuição
-do sistema operacional.
-
-## Demais dependências
-
-| Componente  | Uso                     | Licença          |
-| ----------- | ----------------------- | ---------------- |
-| Pillow      | ícones da interface     | MIT-CMU          |
-| PyInstaller | empacotamento do `.exe` | GPLv2 + exceção  |
-| Inno Setup | instalador Windows      | livre (ver site) |
-| Tk          | interface gráfica       | BSD-like (Tcl)   |
-
-## Marcas
-
-"Fortinet", "FortiGate" e "FortiClient" são marcas da Fortinet, Inc. O uso deste
-projeto é **independente** e **não** é endossado pela Fortinet.
+Não são mais produzidos instaladores ou executáveis próprios para Windows,
+Linux ou macOS. A oferta escrita associada a antigas distribuições Windows foi
+preservada integralmente em docs/legacy-source-offer.txt como registro histórico.

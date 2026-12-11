@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>FortiClient VPN Manager · DTIC</title>
+  <link rel="icon" href="/static/icon.png" type="image/png">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+  <script src="/static/tour.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="/static/logo.jpeg" alt="DTIC" width="44" height="44"><div><h1>FortiClient VPN Manager</h1><p>DTIC · Rede corporativa</p></div></div>
+    <div class="topbar-actions"><span class="local-label">Painel local</span><button type="button" id="tour-open" class="button secondary" aria-haspopup="dialog">Tutorial</button></div>
+  </header>
+  <main>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <div id="dashboard" inert>
+      <section class="page-intro"><div><span class="eyebrow">CONEXÃO IKEv2 / IPsec</span><h2>Acesso à rede</h2><p class="muted">Conecte ao FortiGate e escolha como acessar a rede pelo container.</p></div><button id="diagnostics" class="button secondary" type="button">Baixar diagnóstico</button></section>
+      <section class="status-grid" aria-label="Estado da conexão">
+        <article class="card status-card"><span class="eyebrow">TÚNEL FORTIGATE</span><div class="status-title"><span id="vpn-dot" class="dot"></span><h3 id="vpn-state">Verificando…</h3></div><p id="vpn-detail" class="muted">Aguardando o serviço VPN.</p><dl><div><dt>IP virtual</dt><dd id="assigned-vip">—</dd></div><div><dt>DNS da VPN</dt><dd id="assigned-dns">—</dd></div></dl></article>
+        <article class="card status-card">
+          <span class="eyebrow">COMPUTADOR INTEIRO</span>
+          <div class="status-title"><span id="computer-dot" class="dot"></span><h3 id="computer-state">Verificando…</h3></div>
+          <p id="computer-detail" class="muted">Consultando o WireGuard local.</p>
+          <details id="computer-setup" class="access-setup">
+            <summary class="button secondary">Configurar computador</summary>
+            <ol>
+              <li>Com o FortiGate conectado, baixe o perfil deste computador. Ele contém uma chave privada. <button id="download-wireguard" class="button primary" type="button" disabled>Baixar perfil WireGuard (.conf)</button></li>
+              <li><strong>Linux (GNOME):</strong> se <code>fortivpn</code> já aparece em Configurações de rede, feche a edição com <strong>Aplicar</strong> e ligue o perfil. Na primeira configuração, use a opção de importar conexão de um arquivo, quando disponível.</li>
+              <li><strong>Windows e macOS:</strong> no aplicativo WireGuard, importe <code>fortivpn.conf</code> e ative o túnel. Nas próximas vezes, basta ativar o perfil existente.</li>
+              <li>Abra o endereço original do serviço em qualquer navegador ou aplicativo. O tráfego IPv4 para a internet e as consultas DNS do sistema também passam pela VPN.</li>
+            </ol>
+            <p class="field-help">Para voltar à conexão comum, desligue <code>fortivpn</code> no mesmo local onde o ativou. <a href="https://gitea.bombeiros.pa.gov.br/Miranda/forticlient-vpn/wiki" target="_blank" rel="noopener noreferrer">Guia por sistema</a></p>
+          </details>
+        </article>
+        <article class="card status-card">
+          <span class="eyebrow">NAVEGADOR VPN</span>
+          <div class="status-title"><span id="browser-dot" class="dot"></span><h3 id="browser-state">Verificando…</h3></div>
+          <p id="browser-detail" class="muted">Consultando o proxy do container.</p>
+          <details id="browser-setup" class="access-setup">
+            <summary class="button secondary">Configurar navegador VPN</summary>
+            <ol>
+              <li>Baixe o pacote, extraia o ZIP e execute o lançador do seu sistema. Ele abre um perfil separado do Chrome ou Chromium. <button id="download-launchers" class="button primary" type="button">Baixar lançadores (.zip)</button></li>
+              <li>Na nova janela, digite o endereço completo do dashboard, incluindo a porta. Use outra aba para abrir outro serviço.</li>
+              <li>Quando o navegador solicitar a senha do proxy <strong id="browser-address"></strong>, use os dados abaixo.</li>
+            </ol>
+            <button id="toggle-proxy-credentials" class="button secondary" type="button" aria-controls="proxy-credentials" aria-expanded="false">Mostrar credenciais do proxy</button>
+            <div id="proxy-credentials" class="proxy-credentials" hidden>
+              <label for="proxy-username">Usuário do proxy</label><input id="proxy-username" readonly autocomplete="off" spellcheck="false">
+              <label for="proxy-password">Senha do proxy</label><input id="proxy-password" readonly autocomplete="off" spellcheck="false">
+            </div>
+            <p class="field-help">Este perfil aceita certificados HTTPS não confiáveis em todos os sites que você abrir nele.</p>
+          </details>
+        </article>
+      </section>
+      <div class="workspace">
+        <section class="card configuration">
+          <div class="card-heading"><div><h3>Configuração da VPN</h3><p class="muted">Dados fornecidos pelo administrador da sua rede.</p></div><span class="badge">IKEv2</span></div>
+          <form id="config-form">
+            <div class="form-grid">
+              <div class="field wide"><label for="gateway">Gateway FortiGate</label><input id="gateway" name="gateway" placeholder="vpn.sua-empresa.com.br" autocomplete="off" required><p class="field-help">Endereço IP ou nome do servidor VPN.</p></div>
+              <div class="field wide"><label for="user">Usuário</label><input id="user" name="user" autocomplete="username" required></div>
+              <div class="field"><label for="password">Senha da VPN</label><input id="password" name="password" type="password" autocomplete="new-password"><p id="password-state" class="field-help">Informe sua senha.</p></div>
+              <div class="field"><label for="psk">Chave compartilhada (PSK)</label><input id="psk" name="psk" type="password" autocomplete="new-password"><p id="psk-state" class="field-help">Informe a chave da rede.</p></div>
+            </div>
+            <div class="checkbox-row"><label><input id="show-secrets" type="checkbox"> Mostrar valores digitados</label><label><input id="save-credentials" type="checkbox"> Salvar credenciais</label></div>
+            <details class="advanced"><summary>Opções avançadas</summary><div class="form-grid">
+              <div class="field"><label for="crypto-profile">Perfil criptográfico</label><select id="crypto-profile"><option value="auto">Automático</option><option value="high">Alta segurança · DH16/18</option><option value="standard">Padrão corporativo · DH14</option><option value="modern">Moderno · ECP / GCM</option><option value="legacy">Compatibilidade legada</option></select></div>
+              <div class="field"><label for="auth-method">Autenticação EAP</label><select id="auth-method"><option value="eap-mschapv2">EAP-MSCHAPv2</option><option value="eap-md5">EAP-MD5</option><option value="eap-gtc">EAP-GTC</option></select></div>
+              <div class="field wide"><label for="ike-proposals">Propostas IKE personalizadas</label><input id="ike-proposals" autocomplete="off" placeholder="Usar o perfil selecionado"><p class="field-help">Opcional. Separe as propostas com vírgulas.</p></div>
+              <div class="field wide"><label for="esp-proposals">Propostas ESP personalizadas</label><input id="esp-proposals" autocomplete="off" placeholder="Usar o perfil selecionado"><p class="field-help">Opcional. Inclua o grupo DH na proposta quando exigido pela rede.</p></div>
+              <div class="field"><label for="virtual-ip">IP virtual solicitado</label><input id="virtual-ip" value="0.0.0.0" autocomplete="off"><p class="field-help">0.0.0.0 solicita um endereço dinâmico.</p></div>
+              <div class="field"><label for="dns-servers">Servidores DNS</label><input id="dns-servers" placeholder="Automático pelo FortiGate" autocomplete="off"><p class="field-help">Opcional. Separe os endereços com vírgulas.</p></div>
+              <div class="field wide"><label for="fortios-url">URL para diagnóstico HTTP</label><input id="fortios-url" type="url" placeholder="https://endereco-interno" autocomplete="off"><p class="field-help">Opcional. Este endereço serve apenas ao botão Validar acesso HTTP.</p></div>
+              <div class="field wide"><label><input id="http-verify-tls" type="checkbox" checked> Validar certificado HTTPS no teste</label><p class="field-help">Desmarque para testar um destino com certificado interno não reconhecido.</p></div>
+            </div><button id="probe" class="button secondary" type="button">Detectar proposta IKE</button><p class="field-help">A sondagem identifica negociação IKE. A conexão completa também depende de autenticação e ESP.</p></details>
+            <div class="form-tools"><button id="save" class="button secondary" type="submit">Salvar configuração</button><button id="clear" class="button text-button danger-text" type="button">Apagar configuração</button></div>
+            <div class="connect-actions"><button id="connect" class="button primary" type="button">Conectar FortiGate</button><button id="disconnect" class="button danger" type="button" disabled>Desconectar</button></div>
+          </form>
+          <div id="job-view" class="job-view" hidden><div class="job-label"><strong id="job-message">Iniciando…</strong><span id="job-percent">0%</span></div><progress id="job-progress" max="100" value="0">0%</progress></div>
+          <div id="probe-result" class="probe-result" hidden><h4>Proposta IKE identificada</h4><p id="probe-result-name"></p><dl><div><dt>IKE</dt><dd><code id="probe-result-ike"></code></dd></div><div><dt>ESP sugerida</dt><dd><code id="probe-result-esp"></code></dd></div></dl><p class="field-help">A autenticação e a proposta ESP ainda precisam ser validadas ao conectar. O resultado não foi salvo.</p><button id="apply-probe" class="button secondary" type="button">Usar propostas no formulário</button></div>
+        </section>
+        <aside class="sidebar">
+          <section class="card"><h3>Ferramentas</h3><div class="tools-stack"><button id="http-test" class="button secondary" type="button" disabled>Validar acesso HTTP</button><button id="import-button" class="button secondary" type="button">Importar configuração anterior</button><input id="import-file" type="file" accept=".json,.env,text/plain,application/json" hidden></div><p class="field-help">A importação aceita JSON da interface anterior ou arquivo .env. Revise os dados antes de conectar.</p></section>
+        </aside>
+      </div>
+      <section class="card logs-card"><div class="card-heading"><div><h3>Atividade da VPN</h3><p class="muted">Estado do motor e detalhes para diagnóstico.</p></div><button id="clear-logs" class="button quiet" type="button">Limpar visualização</button></div><pre id="logs" tabindex="0" aria-label="Log da VPN">Aguardando atividade…</pre></section>
+    </div>
+  </main>
+  <footer><div>Cliente independente · Não é um produto oficial da Fortinet. <a href="/license" target="_blank" rel="noopener noreferrer">GPLv3+ · Sem garantia</a></div><span>© 2026 Jeiel Miranda · DTIC</span></footer>
+  <dialog id="tour" aria-labelledby="tour-title" aria-describedby="tour-text">
+    <div id="tour-ring" aria-hidden="true"></div>
+    <div id="tour-card" class="card">
+      <div aria-live="polite" aria-atomic="true"><span id="tour-count" class="eyebrow"></span><h3 id="tour-title"></h3><p id="tour-text"></p></div>
+      <div class="tour-actions"><button id="tour-close" type="button" class="button quiet">Fechar</button><button id="tour-back" type="button" class="button secondary">Anterior</button><button id="tour-next" type="button" class="button primary">Próximo</button></div>
+    </div>
+  </dialog>
+</body>
+</html>
