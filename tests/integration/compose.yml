@@ -1,0 +1,159 @@
+services:
+  server:
+    build:
+      context: ../..
+      target: gateway
+    command: [python, /fixtures/server.py]
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - .:/fixtures:ro
+    sysctls:
+      net.ipv4.ip_forward: "1"
+      net.ipv4.conf.all.rp_filter: "0"
+      net.ipv4.conf.default.rp_filter: "0"
+    networks:
+      outside:
+        ipv4_address: 198.18.0.10
+      corporate:
+        ipv4_address: 198.19.0.10
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/healthz',timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  resource:
+    build:
+      context: ../..
+      target: gateway
+    command: [python, /fixtures/resource.py]
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - .:/fixtures:ro
+    networks:
+      corporate:
+        ipv4_address: 198.19.0.20
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080',timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  dashboard:
+    build:
+      context: ../..
+      target: gateway
+    command: [python, /fixtures/resource.py, https]
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - .:/fixtures:ro
+    networks:
+      corporate:
+        ipv4_address: 198.19.0.21
+    healthcheck:
+      test: [CMD, python, -c, "import ssl, urllib.request; urllib.request.urlopen('https://127.0.0.1:6464/',timeout=2,context=ssl._create_unverified_context())"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  internet:
+    build:
+      context: ../..
+      target: gateway
+    command: [python, /fixtures/resource.py, internet]
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - .:/fixtures:ro
+    networks:
+      outside:
+        ipv4_address: 198.18.0.25
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/',timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  vpn:
+    build:
+      context: ../..
+      target: gateway
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, NET_BIND_SERVICE]
+    group_add: ["10001"]
+    security_opt: [no-new-privileges:true]
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      CONTROL_SOCKET: /run/vpn-control/control.sock
+      STATE_DIR: /var/lib/vpn-manager
+      WG_ENABLED: "true"
+      WG_SUBNET: 10.250.1.0/30
+    volumes:
+      - state:/var/lib/vpn-manager
+      - control:/run/vpn-control
+    sysctls:
+      net.ipv4.ip_forward: "1"
+      net.ipv4.conf.all.rp_filter: "0"
+      net.ipv4.conf.default.rp_filter: "0"
+      net.ipv4.conf.all.send_redirects: "0"
+      net.ipv4.conf.default.send_redirects: "0"
+      net.ipv6.conf.all.forwarding: "0"
+    networks:
+      outside:
+        ipv4_address: 198.18.0.20
+
+  check:
+    build:
+      context: ../..
+      target: gateway
+    command: [python, /fixtures/check.py]
+    sysctls:
+      net.ipv6.conf.all.disable_ipv6: "0"
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    group_add: ["10001"]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - .:/fixtures:ro
+      - control:/run/vpn-control:ro
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      CONTROL_SOCKET: /run/vpn-control/control.sock
+    depends_on:
+      server:
+        condition: service_healthy
+      resource:
+        condition: service_healthy
+      internet:
+        condition: service_healthy
+      dashboard:
+        condition: service_healthy
+      vpn:
+        condition: service_healthy
+    networks:
+      outside:
+        ipv4_address: 198.18.0.30
+
+networks:
+  outside:
+    ipam:
+      config:
+        - subnet: 198.18.0.0/24
+  corporate:
+    internal: true
+    ipam:
+      config:
+        - subnet: 198.19.0.0/24
+
+volumes:
+  state:
+  control:

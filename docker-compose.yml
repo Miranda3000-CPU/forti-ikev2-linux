@@ -1,46 +1,79 @@
 services:
   vpn:
-    build: .
-    container_name: forticlient-vpn
-    env_file:
-      - .env
-    # Princípio de menor privilégio: drop ALL e adiciona apenas o necessário
-    cap_drop:
-      - ALL
-    cap_add:
-      - NET_ADMIN        # XFRM/IPsec, rotas, instalação de IP virtual
-      - NET_BIND_SERVICE # socket-default: bind UDP 500/4500 (IKE) — portas < 1024
-    privileged: false
-    restart: unless-stopped
-    networks:
-      - vpn_net
-    # Sysctls no namespace de rede do container (não afeta o host)
+    build:
+      context: .
+      target: gateway
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, NET_BIND_SERVICE]
+    group_add: ["10001"]
+    security_opt: [no-new-privileges:true]
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      CONTROL_SOCKET: /run/vpn-control/control.sock
+      STATE_DIR: /var/lib/vpn-manager
+      PROXY_PORT: ${PROXY_PORT:-8888}
+      WG_ENABLED: ${WG_ENABLED:-true}
+      WG_SUBNET: ${WG_SUBNET:-10.250.1.0/30}
+      WG_HOST_PORT: ${WG_HOST_PORT:-51820}
+    ports:
+      - "127.0.0.1:${PROXY_PORT:-8888}:8888/tcp"
+      - "127.0.0.1:${WG_HOST_PORT:-51820}:51820/udp"
+    volumes:
+      - state:/var/lib/vpn-manager
+      - control:/run/vpn-control
+    tmpfs:
+      - /tmp:mode=1777
+      - /run/vpn-manager:mode=0700
     sysctls:
       net.ipv4.ip_forward: "1"
       net.ipv4.conf.all.accept_redirects: "0"
       net.ipv4.conf.all.send_redirects: "0"
       net.ipv4.conf.default.accept_redirects: "0"
       net.ipv4.conf.default.send_redirects: "0"
-    healthcheck:
-      test: ["CMD", "/healthcheck.sh"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
+      net.ipv4.conf.all.rp_filter: "0"
+      net.ipv4.conf.default.rp_filter: "0"
+      net.ipv6.conf.all.forwarding: "0"
+    restart: unless-stopped
+    stop_grace_period: 20s
+    networks: [vpn_net]
 
-  # Para usar a VPN em outro serviço, compartilhe a pilha de rede:
-  # app:
-  #   image: curlimages/curl:latest
-  #   network_mode: "service:vpn"
-  #   depends_on:
-  #     vpn:
-  #       condition: service_healthy
-  #   command: ["sleep", "infinity"]
+  web:
+    build:
+      context: .
+      target: web
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    environment:
+      CONTROL_SOCKET: /run/vpn-control/control.sock
+      PUBLIC_PORT: ${WEB_PORT:-8080}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    volumes:
+      - control:/run/vpn-control:ro
+    tmpfs:
+      - /tmp:mode=1777
+    depends_on:
+      vpn:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [vpn_net]
+
+  tests:
+    profiles: [test]
+    build:
+      context: .
+      target: test
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    network_mode: none
 
 networks:
   vpn_net:
-    name: forticlient-vpn-net
     driver: bridge
-    ipam:
-      config:
-        - subnet: ${VPN_DOCKER_SUBNET:-10.250.0.0/24}
+
+volumes:
+  state:
+  control:

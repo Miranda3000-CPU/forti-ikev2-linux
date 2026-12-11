@@ -1,8 +1,4 @@
 #!/bin/sh
-# healthcheck.sh — verifica se o túnel IKEv2 está ESTABLISHED via swanctl/VICI
+# Liveness is independent of an established FortiGate connection.
 set -eu
-
-VPN_NAME="${VPN_NAME:-forticlient}"
-
-# swanctl usa VICI socket — sem dependência de af_key
-swanctl --list-sas --ike "${VPN_NAME}" 2>/dev/null | grep -q 'ESTABLISHED'
+exec python -c 'import os,httpx; path=os.environ.get("CONTROL_SOCKET","/run/vpn-control/control.sock"); c=httpx.Client(transport=httpx.HTTPTransport(uds=path),base_url="http://gateway",timeout=3,trust_env=False); r=c.get("/healthz"); r.raise_for_status()'

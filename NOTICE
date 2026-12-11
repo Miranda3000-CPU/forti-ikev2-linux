@@ -1,0 +1,30 @@
+# Avisos de licença e componentes de terceiros
+
+Copyright (C) 2026 Jeiel Miranda (DTIC).
+
+FortiClient VPN Manager é software livre sob GNU GPL v3.0 ou superior.
+Veja LICENSE. A lógica de configuração e os perfis criptográficos da antiga
+interface desktop foram incorporados ao runtime em containers.
+
+Este projeto independente não contém código do FortiClient e não é endossado
+pela Fortinet. Fortinet, FortiGate e FortiClient são marcas de seus titulares.
+
+O runtime utiliza programas separados distribuídos pelos seus projetos:
+
+- strongSwan: https://www.strongswan.org/ — GPLv2.
+- WireGuard: https://www.wireguard.com/ — wireguard-tools (GPLv2) e
+  wireguard-go (MIT). Os avisos completos acompanham os pacotes em
+  /usr/share/doc/wireguard-tools/copyright e /usr/share/doc/wireguard-go/copyright.
+- 3proxy: https://3proxy.org/ — licença e copyright completos em
+  /usr/share/doc/3proxy/copyright na imagem do gateway.
+- dnsmasq: https://thekelleys.org.uk/dnsmasq/doc.html — GPLv2 ou GPLv3.
+- FastAPI, Pydantic e HTTPX: MIT; Uvicorn: BSD-3-Clause.
+
+O container instala strongSwan e dnsmasq dos repositórios Debian. As informações
+de copyright dos pacotes estão em /usr/share/doc no runtime. Os fontes
+correspondentes estão nos repositórios Debian/upstream para as versões
+instaladas. O código-fonte deste aplicativo acompanha o repositório.
+
+Não são mais produzidos instaladores ou executáveis próprios para Windows,
+Linux ou macOS. A oferta escrita associada a antigas distribuições Windows foi
+preservada integralmente em docs/legacy-source-offer.txt como registro histórico.

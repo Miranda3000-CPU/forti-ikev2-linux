@@ -1,0 +1,56 @@
+name: Containers
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: containers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile the pinned upstream proxy source
+        run: docker build --target proxy-build .
+      - name: Unit and API tests inside the container
+        run: docker compose --profile test run --rm --build tests
+      - name: WireGuard, browser proxy and IKEv2 integration
+        run: docker compose -f tests/integration/compose.yml up --build --abort-on-container-exit --exit-code-from check check
+      - name: Integration logs
+        if: always()
+        run: docker compose -f tests/integration/compose.yml logs --no-color
+      - name: Cleanup
+        if: always()
+        run: docker compose -f tests/integration/compose.yml down --volumes --remove-orphans
+
+  images:
+    needs: tests
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target: [gateway, web]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Build OCI images for Linux amd64 and arm64
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: ${{ matrix.target }}
+          platforms: linux/amd64,linux/arm64
+          push: false
+          outputs: type=oci,dest=/tmp/${{ matrix.target }}.tar
+          tags: forticlient-vpn-${{ matrix.target }}:${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: container-${{ matrix.target }}
+          path: /tmp/${{ matrix.target }}.tar
+          retention-days: 7
