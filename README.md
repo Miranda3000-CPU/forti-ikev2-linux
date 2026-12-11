@@ -4,11 +4,11 @@ Painel local para conectar uma VPN FortiGate **IKEv2/IPsec** com autenticação 
 
 ## Comece aqui
 
-**Se os containers já estão rodando**, abra o [painel local](http://localhost:8080). Ele abre sem senha. O botão **Tutorial** mostra os controles na própria tela. A [wiki de Miranda/forticlient-vpn](https://gitea.bombeiros.pa.gov.br/Miranda/forticlient-vpn/wiki) reúne os guias de uso.
+**Se os containers já estão rodando**, abra o [painel local](http://localhost:8080). Ele abre sem senha. O botão **Tutorial** mostra os controles na própria tela. A [wiki de Miranda3000-CPU/forti-ikev2-linux](https://github.com/Miranda3000-CPU/forti-ikev2-linux/wiki) reúne os guias de uso.
 
 ![Ilustração do painel e do destaque de um controle durante o tutorial](docs/imagens/guia-painel.svg)
 
-**Na primeira instalação**, use Docker Engine com Compose no Linux ou Docker Desktop em modo de containers Linux no Windows e macOS. Baixe o [repositório Miranda/forticlient-vpn](https://gitea.bombeiros.pa.gov.br/Miranda/forticlient-vpn), abra um terminal na pasta que contém `docker-compose.yml` e execute:
+**Na primeira instalação**, use Docker Engine com Compose no Linux ou Docker Desktop em modo de containers Linux no Windows e macOS. Baixe o [repositório Miranda3000-CPU/forti-ikev2-linux](https://github.com/Miranda3000-CPU/forti-ikev2-linux), abra um terminal na pasta que contém `docker-compose.yml` e execute:
 
 ```sh
 docker compose up -d --build
